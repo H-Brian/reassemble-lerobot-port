@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REASSEMBLE → LeRobot v3 — Port Plan</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#11161d; --card:#161b22; --line:#222b35; --line2:#2d3640;
+    --fg:#e6edf3; --mut:#9aa7b4; --dim:#6b7682;
+    --acc:#58b3ff; --acc2:#8b7bff; --ok:#3fb950; --warn:#e3a008; --bad:#f85149;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,#0b0f14,#0d1117 240px);color:var(--fg);font-family:var(--sans);line-height:1.6;font-size:15px}
+  a{color:var(--acc);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:#0a0e13;border:1px solid var(--line);padding:.08em .38em;border-radius:5px;color:#c9d6e2}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px 120px}
+
+  header{padding:54px 0 26px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin:0 0 12px}
+  h1{font-size:34px;line-height:1.15;margin:0 0 12px;font-weight:680;letter-spacing:-.01em}
+  h1 small{display:block;font-size:16px;font-weight:400;color:var(--mut);margin-top:8px;letter-spacing:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{font-family:var(--mono);font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--mut)}
+  .chip b{color:var(--fg);font-weight:600}
+  .chip.ok{border-color:#1c4029;color:#7ee393}
+  .chip.warn{border-color:#5a4711;color:#f0c453}
+
+  nav{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin-bottom:34px}
+  nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 22px}
+  nav button{font-family:var(--mono);font-size:12.5px;color:var(--mut);background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;cursor:pointer;white-space:nowrap;transition:.15s}
+  nav button:hover{color:var(--fg)}
+  nav button.active{color:var(--acc);border-bottom-color:var(--acc)}
+
+  section{display:none;animation:fade .25s ease}
+  section.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:23px;margin:6px 0 6px;letter-spacing:-.01em}
+  h3{font-size:16px;margin:30px 0 10px;color:#cdd9e5}
+  .lead{color:var(--mut);font-size:15.5px;margin:0 0 22px;max-width:74ch}
+  p{max-width:78ch}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .card.tight{padding:14px 16px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:780px){.g2,.g3{grid-template-columns:1fr}}
+
+  .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:5px;vertical-align:middle}
+  .t-ok{background:#0f2417;color:#7ee393;border:1px solid #1c4029}
+  .t-warn{background:#2a2208;color:#f0c453;border:1px solid #5a4711}
+  .t-bad{background:#2a1212;color:#ff8b84;border:1px solid #5a1f1c}
+  .t-info{background:#0f1d2e;color:#7fc0ff;border:1px solid #1e3a5a}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.6px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+  td code{white-space:nowrap}
+  tbody tr:hover{background:#10151c}
+
+  pre{position:relative;background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:15px 16px;overflow:auto;margin:12px 0}
+  pre code{background:none;border:0;padding:0;color:#c9d6e2;font-size:12.8px;line-height:1.65}
+  .copy{position:absolute;top:8px;right:8px;font-family:var(--mono);font-size:11px;color:var(--mut);background:#11161d;border:1px solid var(--line2);border-radius:6px;padding:4px 9px;cursor:pointer;opacity:.8}
+  .copy:hover{opacity:1;color:var(--fg)}
+  .cm{color:#6b7682}.kw{color:#ff7b72}.st{color:#a5d6ff}.fn{color:#d2a8ff}.nm{color:#79c0ff}
+
+  details{background:var(--bg2);border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}
+  summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:14.5px;list-style:none;display:flex;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--acc);transition:.2s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details .body{padding:2px 16px 16px;border-top:1px solid var(--line);color:var(--mut)}
+
+  .flow{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;margin:18px 0}
+  .step{flex:1;min-width:130px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:13px;position:relative;margin-right:26px;margin-bottom:14px}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-21px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:18px}
+  .step .n{font-family:var(--mono);font-size:11px;color:var(--acc)}
+  .step .t{font-weight:650;font-size:13.5px;margin:3px 0}
+  .step .d{font-size:12px;color:var(--dim)}
+
+  .note{border-left:3px solid var(--acc);background:#0f1722;padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+  .note.w{border-color:var(--warn);background:#1a1606}
+  .note.b{border-color:var(--bad);background:#1c0f0f}
+  .note .h{font-weight:680;margin-bottom:3px;font-size:13px;font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+  .note.w .h{color:var(--warn)} .note.b .h{color:var(--bad)} .note .h{color:var(--acc)}
+
+  ul.clean{list-style:none;padding:0;margin:10px 0}
+  ul.clean li{padding:7px 0 7px 26px;position:relative;border-bottom:1px solid var(--line)}
+  ul.clean li::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+  ul.clean li:last-child{border-bottom:0}
+
+  .ck{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .ck:last-child{border:0}
+  .ck .box{flex:none;width:19px;height:19px;border-radius:5px;border:1.5px solid var(--line2);margin-top:2px;display:grid;place-items:center;font-size:12px;color:#0d1117;font-weight:800}
+  .ck.done .box{background:var(--ok);border-color:var(--ok)}
+  .ck.now .box{border-color:var(--acc);box-shadow:0 0 0 3px #58b3ff22}
+  .ck.done .box::after{content:"✓"}
+  .ck .x b{display:block;font-size:14.5px}
+  .ck .x span{font-size:13px;color:var(--dim)}
+  .ck.done .x b{color:var(--mut)}
+
+  .bar{height:9px;border-radius:6px;background:#0a0e13;border:1px solid var(--line);overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
+
+  footer{margin-top:50px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;font-family:var(--mono)}
+  .kv{font-family:var(--mono);font-size:12.5px}
+  .kv b{color:var(--fg)} .kv span{color:var(--dim)}
+  .muted{color:var(--dim)}
+  .big{font-size:27px;font-weight:700;letter-spacing:-.01em}
+  .stat .l{font-size:11.5px;color:var(--dim);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <p class="eyebrow">Dataset Port Plan · draft</p>
+  <h1>REASSEMBLE → LeRobot Dataset v3
+    <small>Porting a multimodal contact-rich Franka assembly/disassembly dataset to the LeRobot Hub format</small>
+  </h1>
+  <div class="meta">
+    <span class="chip">source <b>researchdata.tuwien.ac.at</b></span>
+    <span class="chip">DOI <b>10.48436/0ewrv-8cb44</b></span>
+    <span class="chip ok">license <b>CC-BY-4.0</b></span>
+    <span class="chip"><b>149</b> recordings · <b>4,551</b> demos</span>
+    <span class="chip warn">data.zip <b>54.84 GiB</b></span>
+    <span class="chip">workstation <b>lev-workstation</b></span>
+  </div>
+</div></header>
+
+<nav><div class="wrap" id="tabs">
+  <button data-t="ov" class="active">Overview</button>
+  <button data-t="src">Source hunt</button>
+  <button data-t="anat">Dataset anatomy</button>
+  <button data-t="map">LeRobot schema</button>
+  <button data-t="mod">Modality handling</button>
+  <button data-t="pipe">Pipeline</button>
+  <button data-t="risk">Caveats &amp; risks</button>
+  <button data-t="lic">License &amp; cite</button>
+  <button data-t="status">Live status</button>
+</div></nav>
+
+<div class="wrap">
+
+<!-- ================= OVERVIEW ================= -->
+<section id="ov" class="active">
+  <h2>What we're doing &amp; why it's non-trivial</h2>
+  <p class="lead">REASSEMBLE (TU Wien ASL) is a <b>contact-rich</b> manipulation dataset: a Franka arm doing pick / insert / remove / place on the NIST Assembly Task Board, captured with RGB×3, audio, an event camera, 6-axis force/torque, and full proprioception. We are converting it into <b>LeRobot Dataset v3</b> so it can be trained on with the LeRobot stack and published on the HF Hub.</p>
+
+  <div class="grid g3">
+    <div class="card stat"><div class="l">Recordings (h5)</div><div class="big">149</div><div class="muted">in data.zip · 1 file = 1 episode</div></div>
+    <div class="card stat"><div class="l">Demonstrations</div><div class="big">4,551</div><div class="muted">4,035 successful segments</div></div>
+    <div class="card stat"><div class="l">Total duration</div><div class="big">781 min</div><div class="muted">17 objects · 4 action types</div></div>
+  </div>
+
+  <h3>The three hard parts</h3>
+  <ul class="clean">
+    <li><b>Multi-rate fusion.</b> Cameras, F/T, audio, events and proprioception all run at different rates with separate timestamp arrays. LeRobot is strictly fixed-fps and frame-aligned, so everything must be resampled onto one master clock.</li>
+    <li><b>Modalities LeRobot doesn't natively model.</b> Standalone <b>audio</b> and a sparse <b>event stream</b> have no first-class LeRobot feature slot. We bridge them (audio muxed into video; events as a sidecar).</li>
+    <li><b>Going beyond the official converter.</b> The authors' own <code>h5_to_rlds.py</code> keeps only 3 RGB cams + proprioception. We pull the <b>full</b> sensor set straight from the raw h5 — there is no reference implementation for the F/T, audio, and event parts; we write them.</li>
+  </ul>
+
+  <div class="note"><div class="h">TL;DR plan</div>
+  Download from TU Wien (✓ running) → unzip → write <code>port_reassemble.py</code> (raw h5 → <code>LeRobotDataset.create / add_frame / save_episode</code>) → align all sensors to hand-camera timestamps → 1 episode per h5 with per-frame segment/task labels → validate → <code>push_to_hub(private→public)</code> with CC-BY attribution.</div>
+
+  <h3>Decisions locked in</h3>
+  <table>
+    <thead><tr><th>Decision</th><th>Choice</th><th>Consequence</th></tr></thead>
+    <tbody>
+      <tr><td>Download source</td><td>TU Wien research repo (GDrive was empty)</td><td>Official, DOI'd, resumable HTTPS, incl. splits.zip</td></tr>
+      <tr><td>Modalities</td><td><b>All</b> — proprio, RGB×3, F/T, audio, event-cam video, raw events</td><td>Richest possible; needs custom encoders + sidecar for events</td></tr>
+      <tr><td>Episode granularity</td><td>Whole demo = 1 episode (154 episodes)</td><td>Preserves long horizon; per-frame <code>task</code> from active segment</td></tr>
+      <tr><td>Splits</td><td>Reuse authors' <code>train_split1</code>/<code>test_split1</code></td><td>111 train / 37 test files; stored in dataset metadata</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= SOURCE HUNT ================= -->
+<section id="src">
+  <h2>How we found the real data</h2>
+  <p class="lead">The link you gave was a dead end on its own. Tracing it produced the canonical, citable source — worth recording so nobody repeats the hunt.</p>
+
+  <div class="flow">
+    <div class="step"><div class="n">link</div><div class="t">gofile.me/7cd79/…</div><div class="d">Looked like a file host</div></div>
+    <div class="step"><div class="n">resolve</div><div class="t">Synology NAS</div><div class="d">"IRiS Lab NAS", QuickConnect relay</div></div>
+    <div class="step"><div class="n">probe</div><div class="t">WebRTC only</div><div class="d">Single-use, IP-bound tokens → curl can't replay</div></div>
+    <div class="step"><div class="n">readme</div><div class="t">→ Google Drive</div><div class="d">…which now holds only a Readme</div></div>
+    <div class="step"><div class="n">final</div><div class="t">TU Wien repo</div><div class="d">"Dataset is moved here" → DOI source</div></div>
+  </div>
+
+  <h3>Why TU Wien, not the NAS or GDrive</h3>
+  <table>
+    <thead><tr><th>Source</th><th>Verdict</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Synology NAS (your link)</td><td><span class="tag t-bad">unusable headless</span></td><td>QuickConnect tunnels File Station over WebRTC; download URLs are <code>/scripts/synowebrtc/WebrtcDownloader/SwDownload/&lt;token&gt;/…</code> — token is single-use &amp; the share has <code>enable_match_ip:true</code>. Cross-IP curl returned 404. Would require a real browser running on the workstation.</td></tr>
+      <tr><td>Google Drive (in README)</td><td><span class="tag t-bad">empty</span></td><td>Folder <code>1HPsG…NcnVx</code> now contains only <code>Readme.docx</code>, which says: <em>"Dataset is moved here: researchdata.tuwien.ac.at/records/0ewrv-8cb44"</em>.</td></tr>
+      <tr><td>TU Wien researchdata</td><td><span class="tag t-ok">chosen</span></td><td>InvenioRDM record, plain HTTPS with <code>accept-ranges: bytes</code> (resumable), DOI <code>10.48436/0ewrv-8cb44</code>, CC-BY-4.0. Holds the identical 4 files incl. <code>splits.zip</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><div class="h">Files on the record</div>
+  <code>data.zip</code> 58.88 GB (=54.84 GiB, byte-identical size to the NAS copy) · <code>poses.zip</code> 89 KB (154 JSONs) · <code>splits.zip</code> 1.1 KB (<code>train_split1.txt</code> 111, <code>test_split1.txt</code> 37) · <code>README.txt</code> 8 KB.</div>
+
+  <details><summary>Download command (resumable, detached)</summary><div class="body">
+  <pre><button class="copy">copy</button><code><span class="cm"># on lev-workstation — survives SSH drop, resumes with -c</span>
+<span class="nm">B</span>=https://researchdata.tuwien.ac.at/api/records/0ewrv-8cb44/files
+cd ~/datasets/reassemble
+<span class="kw">for</span> f <span class="kw">in</span> README.txt splits.zip poses.zip; <span class="kw">do</span> curl -sL "$B/$f/content" -o "$f"; <span class="kw">done</span>
+setsid aria2c -x8 -s8 -c -d . -o data.zip "$B/data.zip/content" &gt; aria.log 2&gt;&amp;1 &lt;/dev/null &amp;</code></pre>
+  </div></details>
+</section>
+
+<!-- ================= ANATOMY ================= -->
+<section id="anat">
+  <h2>Inside one <code>&lt;timestamp&gt;.h5</code></h2>
+  <p class="lead">Each recording is a self-contained HDF5: media stored as <b>encoded byte blobs</b> (mp4 / mp3) to save space, sparse arrays for events, and per-component proprioception under <code>robot_state</code>. Crucially, <b>every sensor has its own length and its own timestamp array</b> — there is no shared frame index.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:4px">Media (top-level groups)</h3>
+      <ul class="clean">
+        <li><code>hama1</code> · <code>hama2</code> — exterior RGB, mp4 blob <span class="tag t-ok">video</span></li>
+        <li><code>hand</code> — wrist RGB, mp4 blob <span class="tag t-ok">video · master clock</span></li>
+        <li><code>capture_node</code> — DAVIS event-cam render, mp4 <span class="tag t-ok">video</span></li>
+        <li><code>hama1/2/hand_audio</code> — mp3 blobs <span class="tag t-warn">mux</span></li>
+        <li><code>events</code> — N×3 <code>(x, y, polarity)</code> sparse <span class="tag t-bad">sidecar</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:4px"><code>robot_state/</code> arrays</h3>
+      <ul class="clean">
+        <li><code>joint_positions</code> 7 · <code>joint_velocities</code> 7 · <code>joint_efforts</code> 7</li>
+        <li><code>gripper_positions</code> 2 (left, right)</li>
+        <li><code>pose</code> 7 = xyz + quat(w,x,y,z) · <code>velocity</code> 6</li>
+        <li><code>measured_force</code> 3 · <code>measured_torque</code> 3<span class="tag t-warn">verify</span></li>
+        <li><code>compensated_base_force / _torque</code> 3 + 3</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Annotations — <code>segments_info/</code> (hierarchical)</h3>
+  <pre><code>segments_info/
+├── 0/   start · end · success(bool) · text(language)   <span class="cm"># high-level action</span>
+│   └── low_level/  0/ {start,end,success,text} · 1/ …   <span class="cm"># sub-skills</span>
+└── 1/  …</code></pre>
+  <p class="muted">With <b>whole-demo = 1 episode</b>, these segments become <b>per-frame labels</b>: the active high-level <code>text</code> drives LeRobot's <code>task</code> column; <code>success</code> and the high/low segment indices ride along as extra columns. This keeps the long-horizon structure that segment-splitting would destroy.</p>
+
+  <div class="note"><div class="h">Shapes confirmed on real h5 ✓</div>
+  Introspected the smallest recording. Confirmed: <code>joint_*</code> (N,7), <code>gripper_*</code> (N,2), <code>pose</code> (N,7=xyz+quat), <code>velocity</code> (N,6), and all force/torque arrays (N,3) — the README's <code>measured_torque</code>=7 was <b>wrong</b> (it's 3). Sensor rates: F/T measured ~1690 Hz, base ~499 Hz; joints/gripper ~1003 Hz; pose/velocity ~606 Hz; events ~247 kHz; hand cam ~30 Hz, hama ~31 Hz, event-cam ~5.8 Hz. The porter introspects every first file and builds the schema from real shapes.</div>
+</section>
+
+<!-- ================= SCHEMA ================= -->
+<section id="map">
+  <h2>Target LeRobot v3 feature schema</h2>
+  <p class="lead">Mirrors the <code>port_droid.py</code> pattern: a canonical concatenated <code>observation.state</code> + <code>action</code> for training, plus named sub-features for interpretability. Action follows the authors' RLDS choice exactly so our data is comparable to theirs.</p>
+
+  <h3>h5 → LeRobot mapping</h3>
+  <table>
+    <thead><tr><th>LeRobot feature</th><th>dtype / shape</th><th>From h5</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>observation.images.hand</code></td><td>video (H,W,3)</td><td><code>hand</code> mp4 + <code>hand_audio</code></td><td><span class="tag t-ok">native</span></td></tr>
+      <tr><td><code>observation.images.hama1</code></td><td>video</td><td><code>hama1</code> mp4 + audio</td><td><span class="tag t-ok">native</span></td></tr>
+      <tr><td><code>observation.images.hama2</code></td><td>video</td><td><code>hama2</code> mp4 + audio</td><td><span class="tag t-ok">native</span></td></tr>
+      <tr><td><code>observation.images.event_cam</code></td><td>video</td><td><code>capture_node</code> mp4</td><td><span class="tag t-ok">native</span></td></tr>
+      <tr><td><code>observation.state</code></td><td>float32 (36)</td><td>concat joint pos/vel/eff(7×3)+gripper(2)+pose(7)+vel(6)</td><td><span class="tag t-ok">native</span></td></tr>
+      <tr><td><code>observation.state.joint_position</code></td><td>float32 (7)</td><td><code>robot_state/joint_positions</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>observation.state.gripper_position</code></td><td>float32 (2)</td><td><code>robot_state/gripper_positions</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>observation.state.ee_pose</code></td><td>float32 (7)</td><td><code>robot_state/pose</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>observation.force</code></td><td>float32 (3)</td><td><code>measured_force</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>observation.torque</code></td><td>float32 (3)</td><td><code>measured_torque</code> <span class="muted">(README said 7 — wrong)</span></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>observation.force.base</code> / <code>.torque.base</code></td><td>float32 (3)+(3)</td><td><code>compensated_base_*</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>action</code></td><td>float32 (9)</td><td>next <code>pose</code>(7 xyz+quat)+<code>gripper</code>(2), absolute</td><td><span class="tag t-info">authors' def, lossless quat</span></td></tr>
+      <tr><td><code>task</code></td><td>string</td><td>active segment <code>text</code></td><td><span class="tag t-ok"></span></td></tr>
+      <tr><td><code>segment.success</code> · <code>.hi_idx</code> · <code>.lo_idx</code></td><td>bool / int</td><td><code>segments_info</code></td><td><span class="tag t-info">extra</span></td></tr>
+      <tr><td><code>events</code> (sidecar)</td><td>n/a</td><td><code>events</code> N×3</td><td><span class="tag t-bad">not a frame feature</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note"><div class="h">Action definition</div>
+  Authors use the <b>absolute next end-effector target</b>. The h5 <code>pose</code> is <code>(7)</code> = xyz + quaternion, so we keep it lossless (no euler conversion): <code>action = concat(pose[t+1] (7), gripper[t+1] (2))</code> → <code>(9,)</code>. Joint-space sub-fields are also stored, so users can choose EE/joint space and derive deltas. (Final frame has no t+1 → repeats the last value.)</div>
+
+  <details><summary>Skeleton: <code>FEATURES</code> dict &amp; porting loop</summary><div class="body">
+  <pre><button class="copy">copy</button><code><span class="kw">from</span> lerobot.datasets <span class="kw">import</span> LeRobotDataset
+
+FPS = <span class="nm">30</span>  <span class="cm"># detect: median dt of hand-cam timestamps; verify on real h5</span>
+ROBOT = <span class="st">"franka"</span>
+
+FEATURES = {
+  <span class="st">"observation.images.hand"</span>:  {<span class="st">"dtype"</span>:<span class="st">"video"</span>, <span class="st">"shape"</span>:(H,W,<span class="nm">3</span>), <span class="st">"names"</span>:[<span class="st">"h"</span>,<span class="st">"w"</span>,<span class="st">"c"</span>]},
+  <span class="st">"observation.images.hama1"</span>: {<span class="st">"dtype"</span>:<span class="st">"video"</span>, ...},
+  <span class="st">"observation.images.hama2"</span>: {<span class="st">"dtype"</span>:<span class="st">"video"</span>, ...},
+  <span class="st">"observation.images.event_cam"</span>:{<span class="st">"dtype"</span>:<span class="st">"video"</span>, ...},
+  <span class="st">"observation.state"</span>:          {<span class="st">"dtype"</span>:<span class="st">"float32"</span>, <span class="st">"shape"</span>:(<span class="nm">36</span>,)},
+  <span class="st">"observation.force"</span>:          {<span class="st">"dtype"</span>:<span class="st">"float32"</span>, <span class="st">"shape"</span>:(<span class="nm">3</span>,)},
+  <span class="st">"observation.torque"</span>:         {<span class="st">"dtype"</span>:<span class="st">"float32"</span>, <span class="st">"shape"</span>:(<span class="nm">3</span>,)},
+  <span class="st">"action"</span>:                     {<span class="st">"dtype"</span>:<span class="st">"float32"</span>, <span class="st">"shape"</span>:(<span class="nm">9</span>,)},
+  <span class="st">"segment.success"</span>:           {<span class="st">"dtype"</span>:<span class="st">"bool"</span>, <span class="st">"shape"</span>:(<span class="nm">1</span>,)},
+  <span class="cm"># … named sub-features as above</span>
+}
+
+ds = LeRobotDataset.create(repo_id=<span class="st">"&lt;you&gt;/reassemble"</span>, robot_type=ROBOT, fps=FPS, features=FEATURES)
+<span class="kw">for</span> h5_path <span class="kw">in</span> recordings:                  <span class="cm"># 154 files = 154 episodes</span>
+    frames = align_to_hand_clock(load_h5(h5_path))  <span class="cm"># nearest-neighbour resample</span>
+    <span class="kw">for</span> fr <span class="kw">in</span> frames: ds.add_frame(fr)
+    ds.save_episode()                          <span class="cm"># task taken from per-frame segment text</span>
+    write_sidecars(ds.root, ep, h5)            <span class="cm"># events npz + audio wav, straight from h5, freed immediately</span>
+ds.finalize()
+ds.push_to_hub(tags=[<span class="st">"reassemble"</span>,<span class="st">"contact-rich"</span>], private=<span class="kw">True</span>)</code></pre>
+  </div></details>
+</section>
+
+<!-- ================= MODALITY ================= -->
+<section id="mod">
+  <h2>Modality handling — the engineering core</h2>
+
+  <h3>1 · Multi-rate alignment <span class="tag t-warn">biggest work item</span></h3>
+  <p>LeRobot needs one row per timestep across all features. We adopt the authors' approach: <b>hand-camera timestamps are the master clock</b>; every other sensor is sampled by <b>nearest timestamp</b> (<code>find_closest_timestamps</code>), no interpolation. Videos are decoded and indexed to the same instants.</p>
+  <div class="note w"><div class="h">Fidelity cost</div>F/T is high-rate (likely ~1 kHz) and audio is far higher; nearest-sampling to ~30 fps <b>throws away the fine contact signal</b> that makes this dataset valuable. Mitigations below (high-rate sidecar / muxed audio) preserve it outside the frame grid.</div>
+
+  <h3>2 · Audio <span class="tag t-ok">wav sidecar</span></h3>
+  <p><b>Introspection correction:</b> audio is <b>not mp3</b> — it's stored as raw <code>int64</code> PCM arrays (~16 kHz, no timestamp track) under <code>hama1_audio</code> / <code>hama2_audio</code> / <code>hand_audio</code>. Two facts kill the original mux plan: LeRobot has no standalone audio feature, and <b>v3 packs several episodes into one chunked mp4</b>, so there's no clean per-episode mp4 to mux into. We therefore write audio as a <b>per-episode wav sidecar</b> (<code>audio/episode_XXXXXX/&lt;cam&gt;.wav</code>, PCM_32), lossless and documented in the card.</p>
+  <pre><button class="copy">copy</button><code><span class="cm"># per camera, straight from h5 (assumed 16 kHz, uniform over recording):</span>
+soundfile.write(<span class="st">f"audio/episode_{ep:06d}/{cam}.wav"</span>, pcm_i32, <span class="nm">16000</span>, subtype=<span class="st">"PCM_32"</span>)</code></pre>
+
+  <h3>3 · Event camera <span class="tag t-ok">video kept</span> · <span class="tag t-bad">raw events sidecar</span></h3>
+  <p>The DAVIS render (<code>capture_node</code>) is a normal mp4 → goes in as <code>observation.images.event_cam</code>. The <b>raw event stream</b> (<code>events</code>, N×3, variable count per frame) has <b>no fixed-shape slot</b> in LeRobot's parquet schema. Options, in order of recommendation:</p>
+  <table>
+    <thead><tr><th>Approach</th><th>Fidelity</th><th>LeRobot-native?</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><b>Sidecar</b> <code>events/episode_XXX.npz</code> in the repo, indexed by frame timestamps</td><td><span class="tag t-ok">full</span></td><td>no (extra files)</td><td><b>Recommended.</b> Lossless; documented in dataset card. Verify <code>push_to_hub</code> uploads non-standard dirs (else upload via <code>huggingface_hub</code> separately).</td></tr>
+      <tr><td><b>Binned event frames</b> → extra video stream (accumulate events between frames into H×W×2)</td><td><span class="tag t-warn">lossy</span></td><td>yes (video)</td><td>Trainable out-of-the-box but loses precise timing/polarity counts.</td></tr>
+      <tr><td>Per-frame ragged list column in parquet</td><td><span class="tag t-ok">full</span></td><td>partial</td><td>Breaks LeRobot's fixed-shape stats/validation; fragile.</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><div class="h">Proposed</div>Ship <b>both</b>: event-cam video (native, trainable) + lossless <code>events</code> npz sidecar (research-grade). Document the sidecar layout in the dataset card.</div>
+
+  <h3>4 · Force/Torque <span class="tag t-ok">core</span></h3>
+  <p>Goes straight into named float32 features and the concatenated <code>observation.state</code>. To avoid the downsampling loss, additionally write a <b>high-rate F/T sidecar</b> (<code>forcetorque/episode_XXX.parquet</code> at native rate) alongside the frame-aligned copy.</p>
+</section>
+
+<!-- ================= PIPELINE ================= -->
+<section id="pipe">
+  <h2>End-to-end pipeline</h2>
+
+  <div class="ck-list card">
+    <div class="ck done"><div class="box"></div><div class="x"><b>0 · Recon &amp; source resolution</b><span>Traced NAS→GDrive→TU Wien; confirmed files, license, schema from authors' code.</span></div></div>
+    <div class="ck done"><div class="box"></div><div class="x"><b>1 · Download</b><span>data.zip 54.84 GiB via aria2c, integrity OK.</span></div></div>
+    <div class="ck done"><div class="box"></div><div class="x"><b>2 · Introspect</b><span>149 h5, real shapes/rates confirmed; schema built from first file (264 GB uncompressed → stream per-file, no bulk unzip).</span></div></div>
+    <div class="ck done"><div class="box"></div><div class="x"><b>3 · Write <code>port_reassemble.py</code></b><span>zip-stream → hand-clock resample → add_frame/save_episode, 1 episode/h5. Memory-lean (temp-file extract + lockstep streaming decode).</span></div></div>
+    <div class="ck done"><div class="box"></div><div class="x"><b>4 · Pilot + memory test</b><span>1/2-file pilots validated load-back, tasks, splits, sidecars. 2 largest files: peak 23 GB free, no swap growth.</span></div></div>
+    <div class="ck now"><div class="box"></div><div class="x"><b>5 · Full port + sidecars (running)</b><span>All 149, detached. events npz + audio wav sidecars + meta/splits.json.</span></div></div>
+    <div class="ck"><div class="box"></div><div class="x"><b>6 · Validate</b><span>per-file parquet+video existence, stats, episode count, splits metadata.</span></div></div>
+    <div class="ck"><div class="box"></div><div class="x"><b>7 · Push to Hub</b><span>need HF namespace; private first → dataset card (CC-BY) → public.</span></div></div>
+  </div>
+
+  <h3>Step 2 — extract &amp; introspect</h3>
+  <pre><button class="copy">copy</button><code>cd ~/datasets/reassemble
+unzip -q data.zip -d .            <span class="cm"># ~58 GiB more; see disk caveat</span>
+ls data | head; ls data | wc -l   <span class="cm"># expect 154 *.h5</span>
+<span class="cm"># introspect one file:</span>
+uvx --with h5py python - &lt;&lt;'PY'
+import h5py, glob
+f=h5py.File(sorted(glob.glob("data/*.h5"))[0])
+def show(g,p=""):
+    for k in g:
+        o=g[k]
+        if hasattr(o,"shape"): print(p+k, o.shape, o.dtype)
+        else: show(o,p+k+"/")
+show(f)
+PY</code></pre>
+
+  <div class="note w"><div class="h">Disk discipline (only ~122 GiB free)</div>
+  zip (58) + unzipped (58) already ≈ 116 GiB. <b>Delete <code>data.zip</code> right after a verified unzip.</b> Consider porting in batches and deleting consumed h5, since LeRobot output (re-encoded video + parquet) adds tens of GiB. Or stream-extract one h5 at a time.</div>
+
+  <details><summary>Run the full port (after script is written)</summary><div class="body">
+  <pre><button class="copy">copy</button><code>cd ~/github.com/&lt;path&gt;/lerobot
+setsid uv run python examples/port_datasets/port_reassemble.py \
+  --raw-dir ~/datasets/reassemble/data \
+  --poses-dir ~/datasets/reassemble/poses \
+  --splits-dir ~/datasets/reassemble/splits \
+  --repo-id &lt;you&gt;/reassemble \
+  --fps 30  &gt; ~/datasets/reassemble/port.log 2&gt;&amp;1 &lt;/dev/null &amp;</code></pre>
+  </div></details>
+</section>
+
+<!-- ================= RISK ================= -->
+<section id="risk">
+  <h2>Caveats &amp; risks</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>Sev</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><b>Disk</b> — 122 GiB free vs 58+58 GiB zip+unzip + port output</td><td><span class="tag t-bad">high</span></td><td>Delete zip post-unzip; batch-port &amp; delete consumed h5; monitor <code>df</code>.</td></tr>
+      <tr><td><b>Multi-rate downsampling</b> drops contact-scale F/T &amp; audio detail</td><td><span class="tag t-warn">med</span></td><td>Native-rate F/T sidecar + muxed audio preserve full signal off the frame grid.</td></tr>
+      <tr><td><b>Audio is non-native</b> in LeRobot</td><td><span class="tag t-warn">med</span></td><td>Mux into mp4; document that dataloader won't return audio tensors.</td></tr>
+      <tr><td><b>Raw events</b> have no frame-feature slot</td><td><span class="tag t-warn">med</span></td><td>Sidecar npz (+ optional binned video). Confirm Hub upload of extra dirs.</td></tr>
+      <tr><td><b>Schema drift</b> — README vs code disagree on shapes</td><td><span class="tag t-warn">med</span></td><td>Introspect real h5 first; assert shapes; fail loud on mismatch.</td></tr>
+      <tr><td><b>Action semantics</b> — EE-pose abs target may not suit all users</td><td><span class="tag t-info">low</span></td><td>Store joint + EE, abs values; users derive deltas. Document clearly.</td></tr>
+      <tr><td><b>Download speed</b> ~2.3 MiB/s, ~6.5 h</td><td><span class="tag t-info">low</span></td><td>Detached + resumable; just wait. Re-try with more conns if it stalls.</td></tr>
+      <tr><td><b>Slow per-h5 decode</b> (video decode + event npz compression for 149 sessions)</td><td><span class="tag t-info">low</span></td><td>RTX 3090 box; ~10 min for the 2 largest files; full run runs detached.</td></tr>
+      <tr><td><b>RAM/swap blow-up</b> — naive porter held whole member + all decoded video + events at once (30 GB box swapped)</td><td><span class="tag t-ok">fixed</span></td><td>Temp-file h5 extract (lazy reads) + lockstep streaming video decode (~1 frame/cam, monotonic indices) + write/free each sidecar immediately. Verified: 23 GB free at peak, no swap growth.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= LICENSE ================= -->
+<section id="lic">
+  <h2>License &amp; attribution</h2>
+  <div class="note"><div class="h">CC-BY-4.0 — attribution is mandatory</div>
+  Publishing on the HF Hub is fine, but the dataset card <b>must</b> credit the authors, link the DOI, and cite the paper. Set <code>license: cc-by-4.0</code> in the card metadata.</div>
+
+  <ul class="clean">
+    <li class="kv"><b>Title</b> <span>REASSEMBLE: A Multimodal Dataset for Contact-rich Robotic Assembly and Disassembly</span></li>
+    <li class="kv"><b>DOI</b> <span>10.48436/0ewrv-8cb44</span> · <a href="https://researchdata.tuwien.ac.at/records/0ewrv-8cb44">record</a></li>
+    <li class="kv"><b>Paper</b> <span><a href="https://arxiv.org/abs/2502.05086">arXiv:2502.05086</a></span></li>
+    <li class="kv"><b>Project</b> <span><a href="https://tuwien-asl.github.io/REASSEMBLE_page/">tuwien-asl.github.io/REASSEMBLE_page</a></span></li>
+    <li class="kv"><b>Code</b> <span><a href="https://github.com/TUWIEN-ASL/REASSEMBLE">github.com/TUWIEN-ASL/REASSEMBLE</a></span></li>
+  </ul>
+
+  <h3>Dataset card must state</h3>
+  <ul class="clean">
+    <li>This is a <b>derived / reformatted</b> copy (raw h5 → LeRobot v3), not the original — link the original prominently.</li>
+    <li>Exactly what was kept, downsampled, muxed, or moved to sidecars (so users know the fidelity tradeoffs).</li>
+    <li>Known issues carried over from the source README (e.g. files with missing hand-cam or invalid F/T on the last action).</li>
+    <li>The BibTeX citation for the paper.</li>
+  </ul>
+</section>
+
+<!-- ================= STATUS ================= -->
+<section id="status">
+  <h2>Live status</h2>
+  <p class="lead">Snapshot at time of writing — re-check on the workstation for current numbers.</p>
+  <div class="card">
+    <div class="kv"><b>Full port</b> <span>— all 149 recordings, detached on workstation (zip-stream + sidecars)</span></div>
+    <div class="bar"><i style="width:70%"></i></div>
+    <div class="muted" style="font-size:12.5px">download ✓ · porter validated ✓ · 30 fps · 617 GiB free · ~30 GB RAM, no swap growth</div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:2px">Done</h3><ul class="clean">
+      <li>Source resolved → TU Wien DOI record; data.zip downloaded (integrity OK)</li>
+      <li>149 h5 introspected → real shapes/rates; schema + action locked</li>
+      <li><code>port_reassemble.py</code> written, memory-lean, on the box (<code>uv sync --extra dataset</code>)</li>
+      <li>Pilots (1/2-file) + memory test (2 largest) all passed: load-back, tasks, splits, sidecars</li>
+      <li>Full 149-file run launched (detached, local)</li>
+    </ul></div>
+    <div class="card"><h3 style="margin-top:2px">Next</h3><ul class="clean">
+      <li>Confirm full-run completion; validate parquet/video/sidecars/splits</li>
+      <li>Decide HF namespace (need your account) — push private first</li>
+      <li>Write dataset card: CC-BY attribution, DOI, paper, derived/downsample/sidecar notes, known-issue files</li>
+      <li>Flip public</li>
+    </ul></div>
+  </div>
+  <div class="note"><div class="h">Re-check command</div>
+  <pre style="margin:8px 0 0"><button class="copy">copy</button><code>ssh lev-workstation 'cd ~/datasets/reassemble &amp;&amp; tail -2 aria.log; ls -la data.zip.aria2 2&gt;/dev/null &amp;&amp; echo INCOMPLETE || echo COMPLETE; df -h /home | tail -1'</code></pre></div>
+</section>
+
+<footer>
+  REASSEMBLE → LeRobot v3 port plan · generated on lev-workstation recon · source: researchdata.tuwien.ac.at/records/0ewrv-8cb44 (CC-BY-4.0) · this document describes a derived dataset, not the original.
+</footer>
+
+</div>
+
+<script>
+  const tabs=document.getElementById('tabs');
+  tabs.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+    const id=b.dataset.t;
+    document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===id));
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  document.addEventListener('click',e=>{
+    const c=e.target.closest('.copy'); if(!c)return;
+    const code=c.parentElement.innerText.replace(/^copy\n?/,'');
+    navigator.clipboard.writeText(code).then(()=>{const o=c.textContent;c.textContent='copied ✓';setTimeout(()=>c.textContent=o,1200)});
+  });
+</script>
+</body>
+</html>
